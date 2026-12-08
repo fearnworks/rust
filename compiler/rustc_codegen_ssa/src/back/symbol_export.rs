@@ -969,9 +969,16 @@ pub(crate) fn extend_exported_symbols<'tcx>(
     symbol: ExportedSymbol<'tcx>,
     instantiating_crate: CrateNum,
 ) {
+    // Only AMD GPU kernels need an extra symbol. Check the target first:
+    // `calling_convention_for_symbol` computes the ABI of the instance, and a dylib calls this
+    // function for each symbol that it exports, including those of the crates that it links.
+    if tcx.sess.target.os != Os::AmdHsa {
+        return;
+    }
+
     let (callconv, _) = calling_convention_for_symbol(tcx, symbol);
 
-    if callconv != CanonAbi::GpuKernel || tcx.sess.target.os != Os::AmdHsa {
+    if callconv != CanonAbi::GpuKernel {
         return;
     }
 
